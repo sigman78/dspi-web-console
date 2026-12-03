@@ -451,6 +451,14 @@ async function stubUsb(page: Page, kind: 'error' | 'in-use'): Promise<void> {
   }, kind);
 }
 
+/** Linux shows the extra udev row, the tallest helper variant. */
+async function asLinux(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgentData', { value: { platform: 'Linux' }, configurable: true });
+    Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0', configurable: true });
+  });
+}
+
 async function connectToHero(page: Page, size: Size): Promise<void> {
   await page.setViewportSize({ width: size[0], height: size[1] });
   await page.goto('/?hero');
@@ -460,32 +468,36 @@ async function connectToHero(page: Page, size: Size): Promise<void> {
 }
 
 for (const size of [SMALL, LARGE]) {
-  test(`no scroll ${size.join('x')} hero initial and Linux setup expanded`, async ({ page }) => {
+  test(`no scroll ${size.join('x')} hero initial and helper expanded`, async ({ page }) => {
+    await asLinux(page);
     await page.setViewportSize({ width: size[0], height: size[1] });
     await page.goto('/?hero');
     await expect(page.getByRole('button', { name: 'CONNECT', exact: true })).toBeVisible({ timeout: 20_000 });
     await assertNoScroll(page, 'hero initial');
-    await page.locator('.linux-panel summary').click();
-    await expect(page.locator('.linux-panel')).toHaveAttribute('open', '');
-    await assertNoScroll(page, 'hero linux expanded');
+    await page.locator('.helper summary').click();
+    await expect(page.locator('.helper')).toHaveAttribute('open', '');
+    await expect(page.locator('.helper [data-os=linux]')).toBeVisible();
+    await assertNoScroll(page, 'hero helper expanded');
   });
 
   test(`no scroll ${size.join('x')} hero connection error diagnostics`, async ({ page }) => {
+    await asLinux(page);
     await stubUsb(page, 'error');
     await connectToHero(page, size);
     await expect(page.getByRole('alert', { name: 'Connection error details' })).toBeVisible();
     await assertNoScroll(page, 'hero error');
-    await page.locator('.linux-panel summary').click();
-    await assertNoScroll(page, 'hero error + linux expanded');
+    await page.locator('.helper summary').click();
+    await assertNoScroll(page, 'hero error + helper expanded');
   });
 
   test(`no scroll ${size.join('x')} hero device in use`, async ({ page }) => {
+    await asLinux(page);
     await stubUsb(page, 'in-use');
     await connectToHero(page, size);
     await expect(page.getByRole('alert', { name: 'Device in use' })).toBeVisible();
     await assertNoScroll(page, 'hero device in use');
-    await page.locator('.linux-panel summary').click();
-    await assertNoScroll(page, 'hero device in use + linux expanded');
+    await page.locator('.helper summary').click();
+    await assertNoScroll(page, 'hero device in use + helper expanded');
   });
 }
 
