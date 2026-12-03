@@ -43,7 +43,7 @@
         <NoveauShell session={appState.session} />
       {/key}
     {:else}
-      <div class="hero-wrap">
+      <div class="hero-wrap" data-budget>
         <ConnectingHero />
       </div>
     {/if}
@@ -64,8 +64,10 @@
   .hero-wrap {
     display: grid;
     place-items: center;
-    min-height: 100%;
-    padding: var(--pad);
+    height: 100%;
+    box-sizing: border-box;
+    padding: var(--pad) var(--pad) 44px;
+    overflow: hidden;
   }
   .boot-splash {
     display: flex;

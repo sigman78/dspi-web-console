@@ -1,6 +1,8 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/svelte';
 import ConnectingHero from './ConnectingHero.svelte';
+import { hostOs } from './hostOs';
+import { backdropMotionAllowed } from './heroMotion';
 import { dispatch, mintConnId, resetAppState } from '@/state';
 
 vi.mock('@/runtime/boot', () => ({
@@ -9,11 +11,19 @@ vi.mock('@/runtime/boot', () => ({
   webUsbUnsupportedReason: vi.fn(() => null),
 }));
 
+vi.mock('./hostOs', async (orig) => ({
+  ...(await orig<typeof import('./hostOs')>()),
+  hostOs: vi.fn(() => 'mac' as const),
+}));
+vi.mock('./heroMotion', () => ({ backdropMotionAllowed: vi.fn(() => true) }));
+
 import { connectRequested, webUsbUnsupportedReason } from '@/runtime';
 
 beforeEach(() => {
   resetAppState();
   vi.mocked(webUsbUnsupportedReason).mockReturnValue(null);
+  vi.mocked(hostOs).mockReturnValue('mac');
+  vi.mocked(backdropMotionAllowed).mockReturnValue(true);
 });
 
 describe('ConnectingHero — status text', () => {
@@ -29,11 +39,11 @@ describe('ConnectingHero — status text', () => {
     expect(screen.getByText('CONNECTING…')).toBeInTheDocument();
   });
 
-  test('error → ERROR status with full diagnostics panel', () => {
+  test('error → full diagnostics panel replaces the status line', () => {
     const full = 'usb pipe broken\n  at transfer (chunk.js:42)\n  at connect (chunk.js:17)';
     dispatch({ t: 'failed', id: mintConnId(), message: full });
     render(ConnectingHero);
-    expect(screen.getByText('ERROR')).toBeInTheDocument();
+    expect(document.querySelector('.status')).toBeNull();
     const panel = screen.getByRole('alert');
     expect(panel).toHaveTextContent('usb pipe broken');
     expect(panel).toHaveTextContent('at transfer (chunk.js:42)');
@@ -56,9 +66,10 @@ describe('ConnectingHero — status text', () => {
     render(ConnectingHero);
     const panel = screen.getByRole('alert', { name: /device in use/i });
     expect(panel).toHaveTextContent('another browser tab');
-    expect(panel).toHaveTextContent(/Zadig/);
+    expect(panel).toHaveTextContent(/isn't using WinUSB \(bind it with Zadig\)/);
     // The raw diagnostics panel is suppressed in favor of the advisory.
     expect(screen.queryByLabelText('Connection error details')).not.toBeInTheDocument();
+    expect(document.querySelector('.status')).toBeNull();
     // Retry stays available.
     expect(screen.getByRole('button', { name: 'CONNECT' })).not.toBeDisabled();
   });
@@ -131,18 +142,80 @@ describe('ConnectingHero — button behavior', () => {
   });
 });
 
-describe('ConnectingHero — Linux USB setup panel', () => {
-  test('rendered collapsed while waiting for a device, with the setup command', () => {
+describe('ConnectingHero — connect helper', () => {
+  const open = () => {
     const { container } = render(ConnectingHero);
-    const details = container.querySelector<HTMLDetailsElement>('details.linux-panel');
-    expect(details).not.toBeNull();
-    expect(details!.open).toBe(false);
-    expect(details).toHaveTextContent('setup-linux.sh | sh');
+    return container.querySelector<HTMLDetailsElement>('details.helper')!;
+  };
+
+  test('folded by default', () => {
+    expect(open().open).toBe(false);
   });
 
-  test('not rendered when WebUSB itself is unavailable', () => {
+  test('still offered when WebUSB is unavailable', () => {
     vi.mocked(webUsbUnsupportedReason).mockReturnValue('no navigator.usb');
     const { container } = render(ConnectingHero);
-    expect(container.querySelector('details.linux-panel')).toBeNull();
+    expect(container.querySelector('details.helper')).not.toBeNull();
+  });
+
+  test('Linux gets the udev setup command and rules link', () => {
+    vi.mocked(hostOs).mockReturnValue('linux');
+    const el = open();
+    expect(el.querySelector('[data-os=linux]')).toHaveTextContent('setup-linux.sh | sh');
+    expect(el.querySelector('a[href$="70-dspi.rules"]')).not.toBeNull();
+  });
+
+  test('non-Linux hosts get no OS-specific row', () => {
+    const el = open();
+    expect(el.querySelector('[data-os]')).toBeNull();
+  });
+});
+
+describe('ConnectingHero — copy', () => {
+  const stubClipboard = (writeText: (t: string) => Promise<void>) => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+  };
+
+  test('agent copy writes the prompt with the llms.txt URL of the serving site', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    stubClipboard(writeText);
+    render(ConnectingHero);
+    await fireEvent.click(screen.getByRole('button', { name: 'Copy prompt for your AI agent' }));
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining(`Read ${location.origin}${import.meta.env.BASE_URL}llms.txt and help me`),
+    );
+  });
+
+  test('error copy writes the full diagnostics, not the clamped view', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    stubClipboard(writeText);
+    const full = Array.from({ length: 30 }, (_, i) => `line ${i}`).join('\n');
+    dispatch({ t: 'failed', id: mintConnId(), message: full });
+    render(ConnectingHero);
+    await fireEvent.click(screen.getByRole('button', { name: 'Copy diagnostics' }));
+    expect(writeText).toHaveBeenCalledWith(full);
+  });
+
+  test('a failed agent copy reveals the prompt inline and reports the failure', async () => {
+    stubClipboard(vi.fn().mockRejectedValue(new Error('denied')));
+    const { container } = render(ConnectingHero);
+    expect(container.querySelector('code.prompt')).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Copy prompt for your AI agent' }));
+    await screen.findByText('Copy failed');
+    expect(container.querySelector('code.prompt')).toHaveTextContent('llms.txt');
+  });
+});
+
+describe('ConnectingHero — backdrop', () => {
+  test('animated by default', () => {
+    const { container } = render(ConnectingHero);
+    expect(container.querySelector('video')).not.toBeNull();
+  });
+
+  test('reduced motion or save-data swaps the video for the still poster', () => {
+    vi.mocked(backdropMotionAllowed).mockReturnValue(false);
+    const { container } = render(ConnectingHero);
+    expect(container.querySelector('video')).toBeNull();
+    expect(container.querySelector('.backdrop img')).not.toBeNull();
   });
 });

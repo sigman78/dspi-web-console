@@ -1,28 +1,14 @@
 <script lang="ts">
-  import EqSpectrum from './EqSpectrum.svelte';
   import { connection, activeSession } from '@/state';
   import { connectRequested, webUsbUnsupportedReason } from '@/runtime';
-  import { REPO_URL } from '@/buildInfo';
+  import ConnectHelper from './ConnectHelper.svelte';
+  import CopyButton from './CopyButton.svelte';
+  import HeroBackdrop from './HeroBackdrop.svelte';
+  import HeroFooter from './HeroFooter.svelte';
 
   let busy = $state(false);
   const unsupported = webUsbUnsupportedReason();
-
-  const setupCmd = `curl -fsSL ${location.origin}${import.meta.env.BASE_URL}setup-linux.sh | sh`;
-  let linuxOpen = $state(false);
-  let copied = $state(false);
-  let errCopied = $state(false);
-
-  async function copyText(text: string, flag: (v: boolean) => void) {
-    try {
-      await navigator.clipboard.writeText(text);
-      flag(true);
-      setTimeout(() => { flag(false); }, 1500);
-    } catch {
-      // clipboard unavailable (permissions/insecure context); text stays selectable
-    }
-  }
-  const copySetupCmd = () => copyText(setupCmd, (v) => { copied = v; });
-  const copyError = () => copyText(connection.error ?? '', (v) => { errCopied = v; });
+  const base = import.meta.env.BASE_URL;
 
   // Mirrors StatusPill.svelte's text/disabled derivation. Kept duplicated
   // (six lines of switch) rather than extracted; the two presentations may
@@ -52,6 +38,10 @@
     connection.error !== null && !showUnsupportedFirmware && !showConsoleUpdate && !showDeviceInUse
   );
 
+  const showAnyPanel = $derived(
+    unsupported !== null || connection.error !== null
+  );
+
   const disabled = $derived(
     busy || unsupported !== null || connection.phase === 'connecting'
   );
@@ -72,12 +62,21 @@
   }
 </script>
 
+<HeroBackdrop />
 <div class="connecting-hero">
-  <EqSpectrum />
-  <div class="tagline">
-    Web console for the DSPi audio processor — connects over USB, nothing leaves your machine.
+  <h1><img class="logo" src="{base}app.svg" alt="" /><span>DSPi <span class="accent">Web Console</span></span></h1>
+  <p class="subtitle">Tune, route and wire up your DSPi right from the browser.</p>
+  <div class="cta">
+    {#if !unsupported}
+      <button class="connect" onclick={connect} disabled={disabled} title={text}>
+        CONNECT
+      </button>
+    {/if}
+    {#if !showAnyPanel}
+      <div class="status">{text}</div>
+    {/if}
   </div>
-  <div class="status" class:is-error={connection.phase === 'errored'}>{text}</div>
+  <a class="demo" href="{base}?mock">Try the demo</a>
   {#if unsupported}
     <div class="unsupported-panel alert-panel warn" role="alert" aria-label="WebUSB unavailable">
       <div class="alert-panel__header">WEBUSB UNAVAILABLE</div>
@@ -103,125 +102,126 @@
             <li>It's already open in another browser tab or window.</li>
             <li>The DSPi Console desktop app is running — close it.</li>
             <li>Another program has the device open.</li>
-            <li>On Windows, the USB interface isn't bound to WinUSB (run Zadig).</li>
+            <li>On Windows, the USB control interface isn't using WinUSB (bind it with Zadig).</li>
           </ul>
           <p>Close whatever's using it, then click CONNECT to retry.</p>
         </div>
       </div>
     {/if}
-    <button
-      class="connect"
-      onclick={connect}
-      disabled={disabled}
-      title={text}
-    >
-      CONNECT
-    </button>
     {#if showErrorPanel}
       <div class="alert-panel" role="alert" aria-label="Connection error details">
         <div class="alert-panel__header">
-          <span>DIAGNOSTICS</span>
-          <button
-            type="button"
-            class="copy-icon"
-            title={errCopied ? 'Copied' : 'Copy the full diagnostics'}
-            aria-label="Copy diagnostics"
-            onclick={copyError}
-          >
-            {#if errCopied}
-              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" /></svg>
-            {:else}
-              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.2" /><path d="M10.5 5.5V3.7a1.2 1.2 0 0 0-1.2-1.2H3.7a1.2 1.2 0 0 0-1.2 1.2v5.6a1.2 1.2 0 0 0 1.2 1.2h1.8" /></svg>
-            {/if}
-          </button>
+          <span>ERROR</span>
+          <CopyButton text={connection.error ?? ''} label="Copy diagnostics" />
         </div>
         <pre class="alert-panel__body">{connection.error}</pre>
       </div>
     {/if}
-    {#if !connection.connected}
-      <details class="linux-panel" bind:open={linuxOpen} aria-label="Linux USB setup">
-        <summary>LINUX? ONE-TIME USB SETUP</summary>
-        <div class="linux-panel__body">
-          <p>
-            Linux shows the DSPi in the USB picker but blocks opening it until a
-            udev rule grants access. Run this once, then replug the device:
-          </p>
-          <div class="cmd-row">
-            <code>{setupCmd}</code>
-            <button class="copy" onclick={copySetupCmd}>{copied ? 'COPIED' : 'COPY'}</button>
-          </div>
-          <p class="fine">
-            The script prints a diagnostics report and asks for sudo only if
-            something needs changing. Prefer manual? Install
-            <a href="{import.meta.env.BASE_URL}70-dspi.rules" download>70-dspi.rules</a>
-            into /etc/udev/rules.d/ and run
-            <code class="inline">udevadm control --reload</code>.
-          </p>
-        </div>
-      </details>
-    {/if}
   {/if}
-  <div class="footer-links">
-    <a href={REPO_URL} target="_blank" rel="noreferrer">OPEN SOURCE · GITHUB ↗</a>
-    <span class="sep">·</span>
-    <span>FIRMWARE 1.1.5+</span>
-    <span class="sep">·</span>
-    <span>CHROME / EDGE</span>
-  </div>
+  {#if !connection.connected}
+    <ConnectHelper />
+  {/if}
 </div>
+<HeroFooter />
 
 <style>
   .connecting-hero {
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 14px;
+    gap: 10px;
+    max-width: 100%;
     font-family: var(--font-mono);
-  }
-  .tagline {
-    font-family: var(--font-sans);
-    font-size: 12px;
-    color: var(--text-dim);
-    max-width: min(520px, 90vw);
     text-align: center;
   }
-  .status {
-    font-size: 11px;
-    letter-spacing: 2px;
-    color: var(--accent);
-  }
-  .footer-links {
-    margin-top: 10px;
+  h1 {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 9px;
-    letter-spacing: 1px;
-    color: var(--text-faint);
+    gap: 0.28em;
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: clamp(48px, 9vh, 72px);
+    white-space: nowrap;
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    text-shadow: 0 2px 4px oklch(0% 0 0 / 0.6), 0 2px 28px oklch(0% 0 0 / 0.7);
   }
-  .footer-links a {
-    color: var(--text-faint);
+  h1 .accent { color: var(--accent); }
+  .logo {
+    width: 0.92em;
+    height: 0.92em;
+    filter: drop-shadow(0 2px 12px oklch(0% 0 0 / 0.6));
+  }
+  .subtitle {
+    margin: 0 0 8px;
+    max-width: min(520px, 90vw);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.45;
+    color: var(--text);
+    text-shadow: 0 1px 3px oklch(0% 0 0 / 0.8), 0 1px 16px oklch(0% 0 0 / 0.7);
+  }
+  .connect {
+    padding: 11px 30px;
+    background: color-mix(in oklab, var(--accent) var(--tint-strong), var(--bg));
+    border: 1px solid var(--accent);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    border-radius: var(--radius-s);
+    box-shadow: 0 0 24px color-mix(in oklab, var(--accent) 28%, transparent);
+    cursor: pointer;
+  }
+  .connect:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--accent) 38%, var(--bg));
+  }
+  .connect:disabled {
+    cursor: default;
+    opacity: var(--dim-disabled);
+    box-shadow: none;
+  }
+  .cta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+  }
+  .demo {
+    margin-top: 4px;
+    padding: 2px 0;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: color-mix(in oklab, var(--text) 85%, transparent);
+    text-shadow: 0 1px 8px oklch(0% 0 0 / 0.8);
     text-decoration: none;
+    border-bottom: 1px solid var(--border-hi);
   }
-  .footer-links a:hover { color: var(--text); text-decoration: underline; }
-  .sep { color: var(--border-hi); }
-  .status.is-error {
-    color: var(--err);
+  .demo:hover { color: var(--text); border-bottom-color: var(--text-dim); }
+  .status {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-shadow: 0 1px 6px oklch(0% 0 0 / 0.9);
   }
-  /* Diagnostics/warning callout. Default tone is --err; .warn swaps --tone
-     to --warn (same pattern as .chip.warn in controls.css). */
   .alert-panel {
     --tone: var(--err);
-    margin-top: 4px;
+    margin-top: 2px;
     width: min(640px, 90vw);
     border: 1px solid color-mix(in oklab, var(--tone) 55%, var(--border));
-    background: color-mix(in oklab, var(--tone) 7%, var(--panel));
+    background: color-mix(in oklab, var(--tone) 8%, var(--panel-solid));
     border-radius: var(--radius);
     overflow: hidden;
     text-align: left;
   }
   .alert-panel.warn { --tone: var(--warn); }
   .alert-panel__header {
+    --copy-color: var(--tone);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -244,30 +244,17 @@
     white-space: pre-wrap;
     word-break: break-word;
   }
-  /* Structured body (paragraphs + list) opts out of the raw-text pre-wrap so the
-     template's own indentation/newlines don't render as stray whitespace. */
   .alert-panel__body--rich { white-space: normal; }
-  .copy-icon {
-    display: grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    padding: 0;
-    border: none;
-    border-radius: var(--radius-s);
-    background: transparent;
-    color: var(--tone);
-    cursor: pointer;
-  }
-  .copy-icon:hover { background: color-mix(in oklab, var(--tone) var(--tint), transparent); }
   /* Raw error text is clamped, never scrolled; the header's copy button
      carries the full text. */
   .alert-panel__body:not(.alert-panel__body--rich) {
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 6;
-    line-clamp: 6;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
     overflow: hidden;
+    padding-bottom: 0;
+    margin-bottom: 10px;
   }
   .alert-panel__body p { margin: 0; }
   .causes {
@@ -278,98 +265,4 @@
     gap: 3px;
   }
   .causes li { color: var(--text-dim); }
-  .linux-panel {
-    margin-top: 4px;
-    width: min(860px, 92vw);
-    border: 1px solid var(--border);
-    background: color-mix(in oklab, var(--panel) 60%, transparent);
-    border-radius: var(--radius);
-    text-align: left;
-  }
-  .linux-panel summary {
-    padding: 8px 14px;
-    font-size: 14px;
-    letter-spacing: 2px;
-    color: var(--text-dim);
-    cursor: pointer;
-    user-select: none;
-    text-align: center;
-  }
-  .linux-panel summary:hover { color: var(--text); }
-  .linux-panel[open] summary {
-    border-bottom: 1px solid var(--border);
-    color: var(--text);
-  }
-  .linux-panel__body {
-    padding: 10px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .linux-panel__body p {
-    margin: 0;
-    font-family: var(--font-sans);
-    font-size: 15px;
-    line-height: 1.5;
-    color: var(--text-dim);
-  }
-  .linux-panel__body p.fine {
-    font-size: 13px;
-    color: var(--text-faint);
-  }
-  .linux-panel__body a { color: var(--accent); }
-  .cmd-row {
-    display: flex;
-    align-items: stretch;
-    gap: 6px;
-  }
-  .cmd-row code {
-    flex: 1;
-    padding: 8px 10px;
-    font-family: var(--font-mono);
-    font-size: 14px;
-    color: var(--text);
-    background: color-mix(in oklab, var(--accent) var(--tint-weak), transparent);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-s);
-    min-width: 0;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-  code.inline {
-    font-family: var(--font-mono);
-    font-size: 13px;
-    color: var(--text);
-  }
-  .copy {
-    padding: 0 14px;
-    font-family: inherit;
-    font-size: 12px;
-    letter-spacing: 1px;
-    color: var(--text-dim);
-    background: transparent;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-s);
-    cursor: pointer;
-  }
-  .copy:hover { color: var(--text); border-color: var(--border-hi); }
-
-  .connect {
-    padding: 10px 26px;
-    background: color-mix(in oklab, var(--accent) var(--tint), transparent);
-    border: 1px solid var(--accent);
-    color: var(--accent);
-    font-family: inherit;
-    font-size: 12px;
-    letter-spacing: 2px;
-    border-radius: var(--radius-s);
-    cursor: pointer;
-  }
-  .connect:hover:not(:disabled) {
-    background: color-mix(in oklab, var(--accent) var(--tint-strong), transparent);
-  }
-  .connect:disabled {
-    cursor: default;
-    opacity: var(--dim-disabled);
-  }
 </style>
