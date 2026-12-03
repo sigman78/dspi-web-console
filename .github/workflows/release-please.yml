@@ -1,4 +1,5 @@
 name: Release Please
+# Hotfix branch: releases from hotfix/1.2.1 instead of master.
 
 # Opt-in releases: run this workflow manually when you want to cut a release.
 # release-please opens or refreshes a release PR against `master` that bumps the
@@ -25,7 +26,7 @@ name: Release Please
 on:
   workflow_dispatch:
   push:
-    branches: [master]
+    branches: [hotfix/1.2.1]
     paths:
       - .release-please-manifest.json
 
@@ -42,8 +43,8 @@ concurrency:
 jobs:
   verify:
     # Dispatches picked from another branch in the UI would verify that branch
-    # while release-please acts on master.
-    if: github.ref == 'refs/heads/master'
+    # while release-please acts on hotfix/1.2.1.
+    if: github.ref == 'refs/heads/hotfix/1.2.1'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -59,7 +60,7 @@ jobs:
         id: release
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          target-branch: master
+          target-branch: hotfix/1.2.1
           # Manual runs only open/refresh the PR. Tagging on a dispatch would
           # tag the pending release commit, which may not be the SHA verified.
           skip-github-release: ${{ github.event_name == 'workflow_dispatch' }}
