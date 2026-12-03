@@ -1,0 +1,100 @@
+# DSPi Web Console
+
+> A browser-based configurator for the Weeb Labs DSPi, an open-source USB audio DSP built on the Raspberry Pi RP2040 and RP2350. It is a static web app with no backend and no installer. It talks to the board directly over WebUSB: room spectrum, parametric EQ and crossovers, routing, processing and GPIO controls. The DSP configuration lives on the device, not in the browser.
+
+This file is written for AI agents that help a person use the console. Most of these requests come down to one problem: **the browser can see the DSPi but cannot open it.** The sections below explain what the console needs from the operating system and why. They do not give a fixed recipe. Work out the exact steps for the person's OS, distribution, browser and packaging. Explain what you plan to do before you change drivers or run anything with elevated rights.
+
+- Stable build: https://dspi-ctrl.fyi (follows the `release` branch)
+- Rolling test build, latest `master`: https://sigman78.github.io/dspi-web-console/
+- Demo without hardware: add `?mock` to either URL
+
+## How the connection works
+
+- **USB identity:** VID `0x2E8B`, PID `0xFEAA` (firmware 1.1.4 and later). Firmware 1.1.3 and earlier used VID `0x2E8A` with the same PID. Access rules should cover both.
+- **Composite device:** interfaces 0 and 1 are standard USB Audio Class and belong to the OS audio driver. Interface 2 is a vendor-class interface (class `0xFF`). It is the control channel, and it is the only interface the console uses. It carries vendor control transfers addressed to the interface, plus one bulk-IN notification endpoint (`0x83`).
+- **Never change the driver of the audio interfaces.** If WinUSB, libusb or similar gets bound to interface 0 or 1, or to the whole composite device, the board stops working as a sound card.
+- **Exclusive access:** only one process can claim interface 2 at a time. These can hold it: another browser tab or window with the console open, the native DSPi Console desktop app, or any libusb tool. The console reports this as "DEVICE IN USE".
+- **Firmware:** the console needs DSPi firmware 1.1.5 or later. Older firmware is asked to update. Firmware newer than the console connects best-effort. Firmware lives at https://github.com/WeebLabs/DSPi/releases.
+
+## Browser requirements
+
+- **Chromium-based browsers only:** Chrome, Edge, Brave, Opera and similar. Firefox and Safari do not implement WebUSB.
+- **Secure context:** the console needs HTTPS or `localhost`. Over plain HTTP from another machine on the LAN, `navigator.usb` is missing and the console shows "WebUSB unavailable". That is a browser rule, not a bug.
+- **User gesture:** the device picker is a native browser dialog that opens from a real click on CONNECT. Once granted, the permission is kept per origin. Automated or headless browsers may not be able to complete the picker.
+- **Policy:** managed or enterprise browsers can block WebUSB through policy (see `chrome://policy`, `WebUsb*` settings).
+- **Useful browser pages:** `chrome://device-log` (USB open and claim errors as the browser sees them) and `chrome://usb-internals`.
+
+## Windows
+
+**Why:** Chromium on Windows can only open a USB interface that is bound to the **WinUSB** driver.
+
+**What should happen:** firmware 1.1.4 and later includes a Microsoft OS 2.0 descriptor. On Windows 8.1 and later, it asks Windows to load WinUSB for interface 2 only. The audio interfaces stay on the Windows audio driver. Interface 2 should therefore bind to WinUSB on its own. If it did not, bind it by hand.
+
+**When it goes wrong:**
+- Someone earlier bound a different driver to interface 2, such as libusbK or libusb-win32.
+- A driver was bound to the whole composite device instead of one interface.
+
+**Cues:**
+- In Device Manager, the DSPi vendor function should appear under "Universal Serial Bus devices" and use WinUSB.
+- Removing the device together with its driver, then replugging it, makes Windows enumerate it again.
+- [Zadig](https://zadig.akeo.ie/) is the manual fallback for binding WinUSB. Target only the interface 2 entry.
+- When the claim fails, the console's DIAGNOSTICS panel lists every interface with its class and whether it is claimed. Read it first.
+
+## Linux
+
+**Why:** WebUSB can *list* the DSPi without any setup. *Opening* it needs write access to its `/dev/bus/usb/BBB/DDD` device file, which by default only root has.
+
+**What:** a udev rule that grants access to this one VID/PID pair, then the device plugged in again (or the rule re-applied with `udevadm trigger`). This rule ships with the console, next to this file:
+
+```
+SUBSYSTEM=="usb", ATTR{idVendor}=="2e8a", ATTR{idProduct}=="feaa", TAG+="uaccess", MODE="0666"
+SUBSYSTEM=="usb", ATTR{idVendor}=="2e8b", ATTR{idProduct}=="feaa", TAG+="uaccess", MODE="0666"
+```
+
+- `uaccess` gives access to the active local session through systemd-logind. It only takes effect when the rules file sorts before `73-seat-late.rules`, which is why the file is named `70-dspi.rules`.
+- `MODE="0666"` is the fallback for systems where `uaccess` does not apply, such as systems without logind.
+
+**Ready-made files, served from the same place as this file:**
+- [70-dspi.rules](70-dspi.rules): the rule above.
+- [setup-linux.sh](setup-linux.sh): runs read-only checks first, then asks for sudo only for the changes it needs. It is safe to run again. The connect screen offers it as `curl -fsSL <console-origin>/setup-linux.sh | sh`. Read it before you run it or recommend it.
+
+**Packaging cues:**
+- **Snap** builds of Chromium, Brave or Opera also need the `raw-usb` interface connected.
+- **Flatpak** browsers must expose USB devices inside their sandbox.
+- **Containers** without a running udev daemon cannot work.
+- **WSL:** a browser running on Windows needs only the Windows setup. A browser inside WSL needs the device attached to WSL with `usbipd`, plus the udev rule.
+
+## macOS
+
+No driver or permission setup is needed. If connecting fails, check that the native DSPi Console app or another tab is not holding the device.
+
+## Finding the cause
+
+- **Try the demo first:** `?mock` boots a simulated device with no hardware. If the console works there but not with the board, the cause is the USB path, not the browser or the console.
+- **Read what the console reports:** connection errors open a DIAGNOSTICS panel with a copy button. It includes the claim error and the device's interface layout.
+- **Trace the traffic:** `?log=wire` logs every wire message to the DevTools console. In that mode, `copy(__dspiWireLog.join('\n'))` copies the session log.
+- **Watch the picker:** if the DSPi is missing from it, the cause is cable, power, firmware, or the browser blocking WebUSB, not permissions.
+
+## Reporting issues
+
+- Console issues: https://github.com/sigman78/dspi-web-console/issues. The **Report an issue** link on the console's ABOUT page fills in the console build, browser and firmware version. Prefer it when the person can reach that page.
+- A useful report includes:
+  - OS and version; browser, version and packaging (snap, flatpak and so on)
+  - DSPi firmware version and chip (RP2040 or RP2350)
+  - the DIAGNOSTICS text
+  - on Windows, which driver is bound to which interface; on Linux, the udev rule and session setup
+- Firmware or board behavior unrelated to the browser: https://github.com/WeebLabs/DSPi/issues
+- Community: DSPi Discord, https://discord.gg/RCyqxAQ5xS
+- Platform troubleshooting notes: https://github.com/sigman78/dspi-web-console/wiki
+
+## Project
+
+- [Source repository](https://github.com/sigman78/dspi-web-console): Svelte 5, TypeScript and Vite. MIT license.
+- [README](https://github.com/sigman78/dspi-web-console/blob/master/README.md): features, firmware support, requirements.
+- [CHANGELOG](https://github.com/sigman78/dspi-web-console/blob/master/CHANGELOG.md): shipped changes per release.
+- [DSPi firmware](https://github.com/WeebLabs/DSPi): the board firmware, by Weeb Labs.
+
+## Optional
+
+- [CONTRIBUTING](https://github.com/sigman78/dspi-web-console/blob/master/CONTRIBUTING.md): development setup, the mock device, tests, release flow.
+- [USB protocol notes](https://github.com/sigman78/dspi-web-console/blob/master/docs/HW-DSPUSB.md): vendor commands, bulk parameter layout, wire invariants.
