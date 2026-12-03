@@ -6,6 +6,18 @@ from [Conventional Commit](https://www.conventionalcommits.org/) messages, and
 this project follows [Semantic Versioning](https://semver.org/) (currently in the
 `0.x` pre-1.0 line — minor versions may include breaking changes).
 
+## [1.2.1](https://github.com/sigman78/dspi-web-console/compare/dspi-console-web-v1.1.1...dspi-console-web-v1.2.1) (2026-12-03)
+
+
+### Features
+
+* **landing:** product landing page with studio background video ([#177](https://github.com/sigman78/dspi-web-console/issues/177)) ([52230b4](https://github.com/sigman78/dspi-web-console/commit/52230b4a87a194f167d6cd6011be5e0e47a08f79))
+
+
+### Continuous Integration
+
+* **release:** cut the 1.2.1 hotfix from hotfix/1.2.1 ([9df90cf](https://github.com/sigman78/dspi-web-console/commit/9df90cf64de974659d31bedf230a97b9a8b6ef4f))
+
 ## [1.1.1](https://github.com/sigman78/dspi-web-console/compare/dspi-console-web-v1.1.0...dspi-console-web-v1.1.1) (2026-11-22)
 
 
