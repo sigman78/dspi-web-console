@@ -6,6 +6,24 @@ from [Conventional Commit](https://www.conventionalcommits.org/) messages, and
 this project follows [Semantic Versioning](https://semver.org/) (currently in the
 `0.x` pre-1.0 line — minor versions may include breaking changes).
 
+## [1.2.0](https://github.com/sigman78/dspi-web-console/compare/dspi-console-web-v1.1.1...dspi-console-web-v1.2.0) (2026-12-03)
+
+
+### Features
+
+* **device:** connect firmware 1.1.7 paged devices read-only ([#167](https://github.com/sigman78/dspi-web-console/issues/167)) ([84f374c](https://github.com/sigman78/dspi-web-console/commit/84f374c82c5699b305ca08eff745ad3b2df759bb))
+* **device:** port reshaped commands and make paged devices writable ([#169](https://github.com/sigman78/dspi-web-console/issues/169)) ([58278eb](https://github.com/sigman78/dspi-web-console/commit/58278ebbe87299a4d6c252381aabfc7e6bc10de0))
+* **inputs:** input blocks for firmware 1.1.7 ([#170](https://github.com/sigman78/dspi-web-console/issues/170)) ([0ae9b8d](https://github.com/sigman78/dspi-web-console/commit/0ae9b8d7624221e8d6e9e9a0f6944991f1015937))
+* **landing:** product landing page with studio background video ([#177](https://github.com/sigman78/dspi-web-console/issues/177)) ([582547f](https://github.com/sigman78/dspi-web-console/commit/582547ffffcb9b80c18147b0e69f48aaf2566966))
+* **protocol:** paged request executor and mock paged firmware ([#166](https://github.com/sigman78/dspi-web-console/issues/166)) ([33266d2](https://github.com/sigman78/dspi-web-console/commit/33266d26952c2ff67c5e985d9ca8d80951600adb))
+* **protocol:** translate 1.1.6 requests onto paged commands ([#168](https://github.com/sigman78/dspi-web-console/issues/168)) ([d74a451](https://github.com/sigman78/dspi-web-console/commit/d74a45104903c57498e5e3a0bfcafa3045a806cf))
+* **protocol:** vendor the paged command registry ([#163](https://github.com/sigman78/dspi-web-console/issues/163)) ([1111188](https://github.com/sigman78/dspi-web-console/commit/111118826fcb8e52d8eccd852bcd109cee8b60a8))
+
+
+### Bug Fixes
+
+* **transport:** refuse commands the connected protocol generation does not speak ([#162](https://github.com/sigman78/dspi-web-console/issues/162)) ([756feac](https://github.com/sigman78/dspi-web-console/commit/756feacc48cda48fed2a32af0a39bece806c2aa5))
+
 ## [1.1.1](https://github.com/sigman78/dspi-web-console/compare/dspi-console-web-v1.1.0...dspi-console-web-v1.1.1) (2026-11-22)
 
 
