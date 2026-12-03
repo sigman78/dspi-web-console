@@ -6,7 +6,7 @@ import path from 'node:path';
 import { chromium } from 'playwright-core';
 
 const out = process.argv[2] ?? 'promo-shots';
-const PORT = 5179;
+const PORT = 5194;
 const URL = `http://localhost:${PORT}/?mock`;
 fs.mkdirSync(out, { recursive: true });
 
@@ -27,6 +27,9 @@ try {
   const browser = await chromium.launch({ channel: 'msedge' });
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 2, colorScheme: 'dark' });
   await page.goto(URL, { timeout: 120_000 });
+  // A cold Vite dep-optimizer pass reloads the page once; let it settle first.
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(4000);
   const stage = fs.readFileSync(path.join(import.meta.dirname, 'stage.js'), 'utf8');
   console.log(await page.evaluate(`(${stage.replace(/^\/\/.*\n/gm, '')})()`));
 
