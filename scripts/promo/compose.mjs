@@ -68,8 +68,8 @@ figcaption b { color: var(--text); font-weight: 600; margin-right: 6px; }
 footer { margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 15px; color: var(--faint); }
 </style>
 <header><div class="logo">${logo}</div><h1>DSPi <span>Web Console</span></h1></header>
-<p class="tag">The control room for the Weeb Labs DSPi audio board, right in the browser. Tune, route and wire up your system over USB with nothing to install.</p>
-<div class="chips mono"><span>WEBUSB</span><span>NO DRIVERS</span><span>RP2040 · RP2350</span><span>UP TO 8 IN · 9 OUT</span><span>MULTI-DEVICE</span><span>DEMO MODE</span></div>
+<p class="tag">The control room for the Weeb Labs DSPi audio board, right in the browser. Tune, route and wire up your system over USB.</p>
+<div class="chips mono"><span>WEBUSB</span><span>OPEN SOURCE</span><span>RP2040 · RP2350</span><span>UP TO 8 IN · 9 OUT</span><span>MULTI-DEVICE</span><span>DEMO MODE</span></div>
 <figure class="hero"><img class="shot" src="${img('room')}">
   <figcaption><b>Room.</b> What the system is playing right now, read live from the board's spectrum analyser, with presets one click away.</figcaption></figure>
 <div class="grid">
@@ -102,7 +102,7 @@ p { margin-top: 22px; font-size: 24px; line-height: 1.4; color: var(--dim); }
   <div class="logo">${logo}</div>
   <h1>DSPi<span>Web Console</span></h1>
   <p>Tune, route and wire up your DSPi right from the browser.</p>
-  <div class="mono">WEBUSB · NO INSTALL · NO DRIVERS</div>
+  <div class="mono">WEBUSB · OPEN SOURCE · DEMO MODE</div>
 </div>
 <div class="stage">
   <img class="shot back" src="${img('room')}">
@@ -131,7 +131,7 @@ p { margin-top: 20px; font-size: 20px; line-height: 1.45; color: var(--dim); }
 <div class="copy">
   <div class="head"><div class="logo">${logo}</div><h1>DSPi <span>Web Console</span></h1></div>
   <p>Tune, route and wire up your Weeb Labs DSPi right from the browser.</p>
-  <div class="mono">WEBUSB · NO INSTALL · NO DRIVERS · DEMO MODE</div>
+  <div class="mono">WEBUSB · OPEN SOURCE · DEMO MODE</div>
 </div>
 <div class="stage">
   <img class="shot back" src="${img('room')}">
