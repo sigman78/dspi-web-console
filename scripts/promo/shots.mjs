@@ -45,6 +45,12 @@ try {
   await page.getByText('IR REMOTE RECEIVER').first().click();
   await shot('control');
   await go(1); await shot('room', 3000);
+
+  // The banner's Tune page, in the narrowest window that fits it whole. The mock
+  // levels are always clipping somewhere, so the red LED is kept unlit.
+  await page.setViewportSize({ width: 1440, height: 810 });
+  await page.addStyleTag({ content: '.track .seg:last-child { --vu-i: 99 !important; }' });
+  await go(2); await shot('tune-window');
   await browser.close();
 } finally {
   killVite();
