@@ -1,21 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="13" fill="#0b1426"/>
-  <g stroke="#3dd6d8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <!-- chip body -->
-    <rect x="16" y="16" width="32" height="32" rx="4"/>
-    <!-- top pins -->
-    <path d="M22 16v-8M28 16v-8M36 16v-8M42 16v-8"/>
-    <!-- bottom pins -->
-    <path d="M22 48v8M28 48v8M36 48v8M42 48v8"/>
-    <!-- left traces -->
-    <path d="M16 26h-6M16 32h-9M16 38h-6"/>
-    <!-- right traces -->
-    <path d="M48 32h9M48 38h6"/>
-    <!-- D letter -->
-    <path d="M22 22v20h10a10 10 0 0 0 0-20z"/>
-  </g>
-  <!-- waveform bars -->
-  <g stroke="#3dd6d8" stroke-width="1.6" stroke-linecap="round">
-    <path d="M26.5 30v4M29 27v10M31.5 24v16M34 27v10M36.5 30v4"/>
-  </g>
+  <defs>
+    <linearGradient id="dspi-tile" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1b2340"/><stop offset="1" stop-color="#0a0e1a"/>
+    </linearGradient>
+    <linearGradient id="dspi-bars" x1="0" y1="20" x2="0" y2="44" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ff9ecb"/><stop offset=".5" stop-color="#c9a0f5"/><stop offset="1" stop-color="#7c9cf5"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#dspi-tile)"/>
+  <!-- pins -->
+  <path d="M23 8v5M32 8v5M41 8v5M23 51v5M32 51v5M41 51v5M8 23h5M8 32h5M8 41h5M51 23h5M51 32h5M51 41h5" stroke="#7c9cf5" stroke-width="3.6" stroke-linecap="round"/>
+  <!-- chip body -->
+  <rect x="14.5" y="14.5" width="35" height="35" rx="7" fill="#0a0e1a" stroke="#7c9cf5" stroke-width="3"/>
+  <!-- spectrum -->
+  <path d="M22.7 42V31M28.9 42V22M35.1 42V27M41.3 42V35" stroke="url(#dspi-bars)" stroke-width="4.2" stroke-linecap="round"/>
 </svg>

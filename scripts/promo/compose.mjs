@@ -1,4 +1,4 @@
-// Lays the captured screenshots out into the README promo sheet and the OG card.
+// Lays the captured screenshots out into the README promo sheet, the README banner and the OG card.
 // Usage: node scripts/promo/compose.mjs <shotsDir>
 import fs from 'node:fs';
 import path from 'node:path';
@@ -80,7 +80,19 @@ ${tile('control', 'Control.', 'Wire knobs, buttons, LEDs, IR remotes and small d
 </div>
 <footer><span>Chrome · Edge · Brave · Opera</span><span>Runs entirely in your browser</span></footer>`;
 
-const og = `<!doctype html><meta charset="utf-8"><style>${base}
+// One console window (the Tune page) turned in toward the copy, its far edge receding behind it.
+const stage = `
+.stage { position: absolute; inset: 0; perspective: 1400px; perspective-origin: 60% 50%; }
+.window { position: absolute; overflow: hidden; border-radius: 10px; border: 1px solid color-mix(in oklab, var(--text) 18%, transparent);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 0.7), 0 0 80px color-mix(in oklab, var(--accent) 14%, transparent);
+  transform: rotateY(-24deg) rotateX(2deg); transform-origin: right center; }
+.window img { display: block; width: 100%; }
+.window::after { content: ''; position: absolute; inset: 0; background: linear-gradient(270deg, transparent 60%, color-mix(in oklab, var(--bg) 45%, transparent)); }
+.copy { z-index: 1; }
+`;
+const consoleWindow = `<div class="stage"><div class="window"><img src="${img('tune-window')}"></div></div>`;
+
+const og = `<!doctype html><meta charset="utf-8"><style>${base}${stage}
 body { width: 1200px; height: 630px; overflow: hidden; position: relative;
   background:
     radial-gradient(700px 500px at 85% 20%, color-mix(in oklab, var(--accent) 26%, transparent), transparent 70%),
@@ -90,13 +102,12 @@ body { width: 1200px; height: 630px; overflow: hidden; position: relative;
 .logo { width: 76px; height: 76px; margin-bottom: 30px; }
 h1 { font-size: 64px; font-weight: 700; line-height: 1.02; letter-spacing: -0.015em; }
 h1 span { display: block; color: var(--accent); }
-p { margin-top: 22px; font-size: 24px; line-height: 1.4; color: var(--dim); }
-.mono { margin-top: 26px; font-size: 14px; color: var(--faint); }
-.stage { position: absolute; left: 560px; top: 70px; width: 980px; perspective: 1600px; }
-.stage .back { width: 900px; transform: rotateY(-16deg) rotateX(4deg); transform-origin: left center; }
-.stage .front { position: absolute; left: 150px; top: 250px; width: 620px; transform: rotateY(-16deg) rotateX(4deg); transform-origin: left center; }
-.stage .front .crop { aspect-ratio: 16 / 7; overflow: hidden; border-radius: 10px; border: 1px solid var(--line); box-shadow: 0 30px 70px rgb(0 0 0 / 0.7); }
-.stage .front .shot { border: 0; box-shadow: none; }
+p { margin-top: 22px; font-size: 24px; line-height: 1.4; color: color-mix(in oklab, var(--text) 80%, transparent); text-shadow: 0 1px 12px var(--bg); }
+.mono { margin-top: 26px; font-size: 14px; color: var(--dim); }
+.window { right: 44px; top: 52px; width: 1180px; height: 526px; }
+/* The copy sits over the window: darken it there, leaving the channel list as a faint texture. */
+.stage::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg,
+  var(--bg) 15%, color-mix(in oklab, var(--bg) 84%, transparent) 34%, transparent 62%); }
 </style>
 <div class="copy">
   <div class="logo">${logo}</div>
@@ -104,39 +115,29 @@ p { margin-top: 22px; font-size: 24px; line-height: 1.4; color: var(--dim); }
   <p>Tune, route and wire up your DSPi right from the browser.</p>
   <div class="mono">WEBUSB · OPEN SOURCE · DEMO MODE</div>
 </div>
-<div class="stage">
-  <img class="shot back" src="${img('room')}">
-  <div class="front"><div class="crop"><img class="shot" src="${img('tune')}"></div></div>
-</div>`;
+${consoleWindow}`;
 
-const banner = `<!doctype html><meta charset="utf-8"><style>${base}
+const banner = `<!doctype html><meta charset="utf-8"><style>${base}${stage}
 body { width: 1280px; height: 400px; overflow: hidden; position: relative;
   background:
     radial-gradient(640px 420px at 82% 10%, color-mix(in oklab, var(--accent) 24%, transparent), transparent 70%),
     radial-gradient(520px 320px at 0% 120%, color-mix(in oklab, var(--pink) 12%, transparent), transparent 70%),
     var(--bg); }
 .copy { position: absolute; left: 56px; top: 0; bottom: 0; width: 470px; display: flex; flex-direction: column; justify-content: center; }
-.head { display: flex; align-items: center; gap: 18px; }
-.logo { width: 58px; height: 58px; flex: none; }
+.head { display: flex; align-items: center; gap: 16px; }
+.logo { width: 66px; height: 66px; flex: none; }
 h1 { font-size: 46px; font-weight: 700; line-height: 1; letter-spacing: -0.01em; white-space: nowrap; }
 h1 span { color: var(--accent); }
-p { margin-top: 20px; font-size: 20px; line-height: 1.45; color: var(--dim); }
-.mono { margin-top: 20px; font-size: 13px; color: var(--faint); }
-.stage { position: absolute; left: 560px; top: 34px; width: 900px; perspective: 1500px; }
-.stage .back { width: 760px; transform: rotateY(-14deg) rotateX(3deg); transform-origin: left center; }
-.stage .front { position: absolute; left: 190px; top: 170px; width: 470px; transform: rotateY(-14deg) rotateX(3deg); transform-origin: left center; }
-.stage .front .crop { aspect-ratio: 16 / 7; overflow: hidden; border-radius: 8px; border: 1px solid var(--line); box-shadow: 0 24px 60px rgb(0 0 0 / 0.7); }
-.stage .front .shot { border: 0; box-shadow: none; }
+p { margin-top: 22px; font-size: 22px; line-height: 1.4; color: var(--dim); }
+.mono { margin-top: 22px; font-size: 15px; color: var(--dim); }
+.window { right: 36px; top: 16px; width: 775px; height: 368px; }
 </style>
 <div class="copy">
   <div class="head"><div class="logo">${logo}</div><h1>DSPi <span>Web Console</span></h1></div>
   <p>Tune, route and wire up your Weeb Labs DSPi right from the browser.</p>
   <div class="mono">WEBUSB · OPEN SOURCE · DEMO MODE</div>
 </div>
-<div class="stage">
-  <img class="shot back" src="${img('room')}">
-  <div class="front"><div class="crop"><img class="shot" src="${img('tune')}"></div></div>
-</div>`;
+${consoleWindow}`;
 
 const browser = await chromium.launch({ channel: 'msedge' });
 async function render(html, file, viewport, scale, type, fullPage) {
